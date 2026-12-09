@@ -1,0 +1,837 @@
+<title>Dashboard Scope — homelab-v3</title>
+<style>
+  :root {
+    --paper: #eef1ef;
+    --paper-raised: #ffffff;
+    --ink: #12201e;
+    --ink-muted: #4d5c58;
+    --line: #cdd5d1;
+    --accent: #16748a;
+    --accent-soft: #e2eff0;
+    --ok: #3f7d4f;
+    --warn: #a8791f;
+    --crit: #b5432f;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --font-body: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0d1615;
+      --paper-raised: #121e1c;
+      --ink: #dce7e3;
+      --ink-muted: #8ea39c;
+      --line: #223330;
+      --accent: #5fc3d6;
+      --accent-soft: rgba(95, 195, 214, 0.1);
+      --ok: #6fbf7f;
+      --warn: #d9a544;
+      --crit: #e2705a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0d1615;
+    --paper-raised: #121e1c;
+    --ink: #dce7e3;
+    --ink-muted: #8ea39c;
+    --line: #223330;
+    --accent: #5fc3d6;
+    --accent-soft: rgba(95, 195, 214, 0.1);
+    --ok: #6fbf7f;
+    --warn: #d9a544;
+    --crit: #e2705a;
+  }
+  :root[data-theme="light"] {
+    --paper: #eef1ef;
+    --paper-raised: #ffffff;
+    --ink: #12201e;
+    --ink-muted: #4d5c58;
+    --line: #cdd5d1;
+    --accent: #16748a;
+    --accent-soft: #e2eff0;
+    --ok: #3f7d4f;
+    --warn: #a8791f;
+    --crit: #b5432f;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent-soft); color: var(--ink); }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 4rem 2rem 8rem;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 780px);
+    gap: 3.5rem;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .wrap { grid-template-columns: minmax(0, 1fr); padding: 2.5rem 1.25rem 5rem; }
+    .rail { display: none; }
+  }
+
+  .rail {
+    position: sticky;
+    top: 3rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  .rail .rail-label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-muted);
+    margin-bottom: 0.9rem;
+  }
+  .rail ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--line); }
+  .rail li { margin: 0; }
+  .rail a {
+    display: block;
+    padding: 0.4rem 0 0.4rem 0.9rem;
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+  .rail a:hover { color: var(--accent); border-left-color: var(--accent); }
+  .rail .n { color: var(--ink-muted); opacity: 0.6; margin-right: 0.5em; }
+
+  header.doc-head { grid-column: 2; margin-bottom: 0.5rem; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 1rem;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    border-radius: 1px;
+    display: inline-block;
+  }
+  h1 {
+    font-family: var(--font-mono);
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.7rem;
+    text-wrap: balance;
+  }
+  .dek {
+    color: var(--ink-muted);
+    font-size: 1.02rem;
+    max-width: 62ch;
+    margin: 0 0 1.75rem;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 0.85rem 0;
+  }
+  .meta-row b { color: var(--ink); font-weight: 600; }
+
+  main { grid-column: 2; min-width: 0; }
+
+  h2 {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    margin: 3.2rem 0 0.3rem;
+    padding-top: 0.2rem;
+    scroll-margin-top: 2rem;
+  }
+  section.intro h2:first-child { margin-top: 2.6rem; }
+  h2 .idx { color: var(--accent); margin-right: 0.55em; }
+  h3 {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin: 1.6rem 0 0.6rem;
+  }
+  p { margin: 0.7rem 0; max-width: 68ch; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--accent-soft);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+
+  /* status table */
+  table.overview {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2rem 0 2rem;
+    font-size: 0.86rem;
+  }
+  table.overview th {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    text-align: left;
+    font-weight: 600;
+    padding: 0 0.7rem 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  table.overview td {
+    padding: 0.65rem 0.7rem 0.65rem 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.overview tr:last-child td { border-bottom: none; }
+  table.overview td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); white-space: nowrap; }
+  table.overview td.name a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  table.overview td.name a:hover { color: var(--accent); }
+  table.overview td.name .sub { display: block; font-size: 0.82em; color: var(--ink-muted); font-weight: 400; margin-top: 0.15em; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.18em 0.6em;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+  .pill.planned { background: var(--accent-soft); color: var(--accent); }
+  .pill.planned::before { background: var(--accent); }
+  .pill.ready { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .pill.ready::before { background: var(--ok); }
+  .pill.watch { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .pill.watch::before { background: var(--warn); }
+
+  /* dashboard spec card */
+  .spec {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    padding: 1.6rem 1.8rem 1.8rem;
+    margin: 1rem 0 2.6rem;
+  }
+  .spec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.9rem;
+    margin-bottom: 0.9rem;
+  }
+  .spec-head .purpose { color: var(--ink-muted); font-size: 0.92rem; max-width: 54ch; margin: 0.3rem 0 0; }
+  .spec-stats { display: flex; gap: 1.4rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted); white-space: nowrap; }
+  .spec-stats b { display: block; color: var(--ink); font-size: 0.95rem; font-weight: 700; }
+
+  .rows { border-top: 1px solid var(--line); margin-top: 1rem; }
+  .row-item { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 1.1rem; padding: 0.85rem 0; border-bottom: 1px dashed var(--line); }
+  .row-item:last-child { border-bottom: none; }
+  .row-item .row-name { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; padding-top: 0.05rem; }
+  .row-item .row-tables { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted); line-height: 1.7; }
+  .row-item .row-tables .prune { color: var(--warn); }
+  @media (max-width: 640px) {
+    .row-item { grid-template-columns: 1fr; gap: 0.3rem; }
+  }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0 0; }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+    padding: 0.15em 0.55em;
+    border-radius: 3px;
+  }
+
+  .note {
+    margin-top: 1rem;
+    padding: 0.7rem 0.9rem;
+    border-left: 2px solid var(--warn);
+    background: color-mix(in srgb, var(--warn) 8%, transparent);
+    font-size: 0.85rem;
+    color: var(--ink);
+  }
+  .note b { color: var(--warn); font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 0.3em; }
+
+  pre {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    margin: 0.9rem 0;
+  }
+  .keyword { color: var(--accent); }
+
+  footer {
+    grid-column: 2;
+    margin-top: 3rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+  }
+  footer ol { padding-left: 1.2rem; }
+  footer li { margin: 0.35rem 0; }
+</style>
+
+<div class="wrap">
+  <nav class="rail">
+    <div class="rail-label">Contents</div>
+    <ol>
+      <li><a href="#conventions"><span class="n">·</span>Conventions</a></li>
+      <li><a href="#longhorn"><span class="n">01</span>Longhorn</a></li>
+      <li><a href="#kubernetes"><span class="n">02</span>Kubernetes Cluster</a></li>
+      <li><a href="#coredns"><span class="n">03</span>CoreDNS</a></li>
+      <li><a href="#ingress-nginx"><span class="n">04</span>ingress-nginx</a></li>
+      <li><a href="#cilium"><span class="n">05</span>Cilium</a></li>
+      <li><a href="#cnpg"><span class="n">06</span>CNPG Postgres</a></li>
+      <li><a href="#process-health"><span class="n">07</span>Process Health</a></li>
+      <li><a href="#windows-desktop"><span class="n">08</span>Gaming/Dev Desktop</a></li>
+      <li><a href="#next"><span class="n">·</span>Build order</a></li>
+    </ol>
+  </nav>
+
+  <header class="doc-head">
+    <div class="eyebrow">Observability · homelab-v3</div>
+    <h1>Grafana dashboard scope</h1>
+    <p class="dek">One dashboard per telegraf source, covering everything currently being collected in the <code>telegraf</code> Postgres/TimescaleDB database — a starting point to prune from, not a finished product.</p>
+    <div class="meta-row">
+      <span>Datasource: <b>Postgres-Telegraf</b> <code>postgres-telegraf</code></span>
+      <span>Sources: <b>8</b></span>
+      <span>Tables surveyed: <b>~670</b></span>
+      <span>Status: <b>scoped, none built</b></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" id="conventions">
+      <h2><span class="idx">·</span>Conventions</h2>
+      <p>Decisions made once here so every dashboard below follows the same shape, rather than re-litigating them per source.</p>
+
+      <h3>Provisioning</h3>
+      <p>Each dashboard is a hand-authored JSON file under <code>kubernetes/apps/observability/grafana/app/dashboards/</code>, wired into a <code>configMapGenerator</code> entry in that directory's <code>kustomization.yaml</code> with the <code>grafana_dashboard: "1"</code> label, matching the existing <code>air-quality.json</code> dashboard. The sidecar picks it up automatically — no Grafana-side import step.</p>
+
+      <h3>Panel density</h3>
+      <p>Grouped and curated, not one panel per table. Related tables are combined into a single multi-series panel where they share units and a time axis (e.g. all four <code>longhorn_volume_*_iops</code>/<code>*_latency</code>/<code>*_throughput</code> tables become one read/write-pair panel each, not six). Panels are organized into named rows by function, so a dashboard with 50+ underlying tables still reads as a handful of sections, not a wall.</p>
+
+      <h3>Shared runtime metrics</h3>
+      <p>Cilium (agent + operator), CoreDNS, ingress-nginx, and CNPG are all Go binaries instrumented with the standard <code>client_golang</code> collectors — <code>go_*</code>, <code>process_*</code>, <code>promhttp_*</code> — which land in one shared table per metric, distinguished only by the <code>url</code> tag, not by source. Longhorn doesn't expose these. Rather than repeat the same memory/GC/CPU panels in five dashboards, they get one dedicated <a href="#process-health">Process Health</a> dashboard with a service picker.</p>
+
+      <h3>Rate calculation</h3>
+      <p>These are Prometheus counters landing in Postgres as raw cumulative values, not pre-computed rates — there's no PromQL <code>rate()</code> here. Every "requests/sec"-style panel needs a window-function delta in the SQL itself. Standardizing on one pattern:</p>
+      <pre>SELECT
+  time,
+  (value - lag(value) OVER w)
+    / <span class="keyword">extract</span>(epoch <span class="keyword">from</span> (time - lag(time) OVER w)) AS "per_sec"
+FROM coredns_dns_requests_total
+WHERE $__timeFilter(time)
+WINDOW w AS (PARTITION BY pod_name ORDER BY time)
+ORDER BY time</pre>
+      <p>Partition by whatever tag identifies one series (<code>pod_name</code>, <code>url</code>, <code>node_name</code>) so the delta is never computed across two different instances' counters.</p>
+
+      <h3>Multi-instance sources</h3>
+      <p>CoreDNS (3 pods), Cilium agent (3 pods), CNPG (3 instances), and ingress-nginx (2 controllers) all scrape per-pod rather than through a single Service, so every table carries a <code>pod_name</code> or <code>url</code> tag with multiple values. Each dashboard below gets a template variable to filter or split by instance rather than defaulting to a summed line that hides which replica is doing what.</p>
+    </section>
+
+    <section id="longhorn">
+      <h2><span class="idx">01</span>Longhorn</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div>
+            <div class="purpose">Storage cluster health: is there enough capacity, are volumes performing, and is anything degraded.</div>
+          </div>
+          <div class="spec-stats">
+            <span><b>55</b>tables</span>
+            <span><b>—</b>instances (per-node)</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Cluster capacity</div>
+            <div class="row-tables">node_storage_{capacity,usage,reservation,scheduled}_bytes · disk_{capacity,usage,reservation}_bytes · node_count_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Volume performance</div>
+            <div class="row-tables">volume_{read,write}_iops · volume_{read,write}_latency · volume_{read,write}_throughput</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Volume health</div>
+            <div class="row-tables">volume_robustness · volume_state · volume_actual_size_bytes vs volume_capacity_bytes · volume_encrypted · volume_last_backup_at</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Replica &amp; engine</div>
+            <div class="row-tables">replica_info · replica_state · engine_info · engine_state · engine_replica_mode</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Node &amp; disk health</div>
+            <div class="row-tables">node_status · disk_health · disk_health_attribute_raw · disk_status</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Backups</div>
+            <div class="row-tables">backup_state · backup_actual_size_bytes · backup_uploaded_data_size_bytes · backup_volume_backups_count · backup_target_backup_volume_count</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Manager resources</div>
+            <div class="row-tables">instance_manager_{cpu,memory}_{usage,requests} · manager_cpu_usage_millicpu · manager_memory_usage_bytes · node_{cpu,memory}_capacity vs usage</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Controller internals</div>
+            <div class="row-tables"><span class="prune">rest_client_*</span> (3) · <span class="prune">workqueue_*</span> (7) — Longhorn's own client-go bookkeeping, same shape as the Process Health data for other sources. Likely a pruning candidate on first pass.</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$node</span>
+          <span class="tag">$volume</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="kubernetes">
+      <h2><span class="idx">02</span>Kubernetes Cluster</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div class="purpose">Cluster object health from <code>kube_inventory</code>, plus real per-node/per-pod resource usage from the kubelet summary API — the history <code>metrics-server</code> doesn't retain.</div>
+          <div class="spec-stats">
+            <span><b>10</b>tables</span>
+            <span><b>3</b>nodes</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Object health</div>
+            <div class="row-tables">kubernetes_node (capacity/allocatable/condition) · kubernetes_deployment (replicas available/unavailable) · kubernetes_service · kubernetes_endpoint · kubernetes_ingress</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Node resource usage</div>
+            <div class="row-tables">kubernetes_system_container (per-node kubelet/runtime cpu &amp; memory) · kubernetes_pod_network · kubernetes_pod_volume</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Pod resource usage</div>
+            <div class="row-tables">kubernetes_pod_container — requests/limits vs actual, restarts_total, phase/state</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$node</span>
+          <span class="tag">$namespace</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="coredns">
+      <h2><span class="idx">03</span>CoreDNS</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div class="purpose">Cluster DNS resolution: query volume, latency, cache effectiveness, and whether anything is failing.</div>
+          <div class="spec-stats">
+            <span><b>25</b>tables</span>
+            <span><b>3</b>pods</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Query volume &amp; latency</div>
+            <div class="row-tables">dns_requests_total · dns_responses_total · dns_request_duration_seconds · dns_{request,response}_size_bytes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Cache</div>
+            <div class="row-tables">cache_hits_total · cache_misses_total · cache_requests_total · cache_entries (hit-rate panel derived from hits/(hits+misses))</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Health &amp; reliability</div>
+            <div class="row-tables">health_request_duration_seconds · health_request_failures_total · panics_total · reload_failed_total · forward_healthcheck_broken_total · forward_max_concurrent_rejects_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Kubernetes plugin</div>
+            <div class="row-tables">kubernetes_dns_programming_duration_seconds · kubernetes_rest_client_requests_total · kubernetes_rest_client_rate_limiter_duration_seconds</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Build &amp; plugins</div>
+            <div class="row-tables">build_info · plugin_enabled — single stat/table panel, not time series</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$pod</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="ingress-nginx">
+      <h2><span class="idx">04</span>ingress-nginx</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div class="purpose">Edge traffic for both controllers: request volume, latency, TLS expiry, and config-reload health.</div>
+          <div class="spec-stats">
+            <span><b>31</b>tables</span>
+            <span><b>2</b>controllers</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Traffic &amp; latency</div>
+            <div class="row-tables">requests · request_duration_seconds · response_duration_seconds · bytes_sent · {request,response}_size</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Errors &amp; success</div>
+            <div class="row-tables">success · orphan_ingress (ingress objects with no matching backend)</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Connections</div>
+            <div class="row-tables">connect_duration_seconds · header_duration_seconds</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">TLS certificates</div>
+            <div class="row-tables">ssl_certificate_info · ssl_expire_time_seconds — expiry countdown, high value</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Config &amp; admission</div>
+            <div class="row-tables">config_last_reload_successful · config_hash · admission_{config_size,render_duration,render_ingresses,roundtrip_duration,tested_duration,tested_ingresses}</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Nginx worker process</div>
+            <div class="row-tables">nginx_process_{connections,connections_total,cpu_seconds_total,num_procs,read_bytes_total,requests_total,resident_memory_bytes,virtual_memory_bytes,write_bytes_total} — the embedded NGINX worker, not the Go controller (that half is in Process Health)</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$controller: internal / external</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="cilium">
+      <h2><span class="idx">05</span>Cilium</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div class="purpose">By far the largest source. Agent (per-node datapath/policy engine) and operator (cluster-level IPAM/LB) covered on one dashboard with separate row groups.</div>
+          <div class="spec-stats">
+            <span><b>190</b>tables</span>
+            <span><b>3+1</b>agent+operator</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Agent overview</div>
+            <div class="row-tables">version · endpoint_state · controllers_failing · unreachable_nodes · unreachable_health_endpoints — stat panels, the "is anything on fire" row</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Traffic (drops/forwards)</div>
+            <div class="row-tables">drop_{bytes,count}_total · forward_{bytes,count}_total — highest-value row after overview: is anything being silently dropped</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Policy enforcement</div>
+            <div class="row-tables">policy · policy_change_total · policy_endpoint_enforcement_status · policy_implementation_delay · policy_l7_total · policy_max_revision · policy_missing_proxy_redirects · policy_selector_cache_*</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Endpoints</div>
+            <div class="row-tables">endpoint · endpoint_component_status · endpoint_regeneration_time_stats_seconds · endpoint_regenerations_total · endpoint_restoration_*</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">BPF datapath</div>
+            <div class="row-tables">bpf_map_{capacity,ops_total,pressure} · bpf_maps · bpf_progs · bpf_ratelimit_dropped_total · datapath_conntrack_*</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Identity &amp; IPAM (agent)</div>
+            <div class="row-tables">identity · identity_label_sources · identity_updater_timer_* · ipam_capacity · ipam_events_total · ip_addresses · ipcache_errors_total · fqdn_gc_deletions_total · fqdn_selectors</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">K8s integration</div>
+            <div class="row-tables">k8s_client_api_calls_total · k8s_client_api_latency_time_seconds · k8s_workqueue_* (7) · kubernetes_events_* · kubernetes_resource_sync_duration</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Node health &amp; connectivity</div>
+            <div class="row-tables">node_health_connectivity_latency_seconds · node_health_connectivity_status · nodes_all_* · clustermesh_remote_clusters</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Controllers &amp; hive runtime</div>
+            <div class="row-tables"><span class="prune">controllers_group_runs_total · controllers_runs_*</span> · <span class="prune">hive_*</span> (9) — internal scheduler bookkeeping, prune candidate</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Misc</div>
+            <div class="row-tables">nat_endpoint_max_connection · localredirectpolicy_controller_duration_seconds · subprocess_start_total · drift_checker_config_delta · errors_warnings_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Operator: LB-IPAM</div>
+            <div class="row-tables">operator_lbipam_{conflicting_pools,event_processing_time_seconds,ips_available,ips_used,services_matching,services_unsatisfied}</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Operator: IPAM &amp; identity GC</div>
+            <div class="row-tables">operator_ipam_* (15) · operator_identity_gc_* · <span class="prune">operator_doublewrite_*</span> · operator_unmanaged_pods · operator_number_of_ceps_per_ces</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Operator: K8s &amp; health</div>
+            <div class="row-tables">operator_k8s_client_* · operator_errors_warnings_total · operator_clustermesh_remote_clusters · <span class="prune">operator_hive_*</span> (7) · operator_version · operator_controlplane_kubernetes_version</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$node (agent)</span>
+        </div>
+        <div class="note">
+          <b>Open question</b>
+          Build order should probably be Overview → Traffic → Policy first, confirm those three rows earn their keep, then decide whether the remaining eight rows (mostly agent/operator internals) are worth building at all versus leaving that data collected-but-undashboarded until a specific need shows up.
+        </div>
+      </div>
+    </section>
+
+    <section id="cnpg">
+      <h2><span class="idx">06</span>CNPG Postgres</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div class="purpose">The database everything else writes to, watching itself: replication health, WAL/checkpoint behavior, backups, and wraparound risk.</div>
+          <div class="spec-stats">
+            <span><b>85</b>tables</span>
+            <span><b>3</b>instances</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Cluster status</div>
+            <div class="row-tables">collector_up · collector_last_collection_error · collector_replica_mode · collector_manual_switchover_required · collector_fencing_on · collector_sync_replicas · pg_replication_in_recovery — who's primary, is anything broken</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Replication</div>
+            <div class="row-tables">pg_replication_lag · pg_replication_streaming_replicas · pg_replication_slots_{active,pg_wal_lsn_diff} · pg_stat_replication_{flush,replay,write}_lag_seconds · pg_stat_replication_*_diff_bytes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">WAL &amp; checkpointing</div>
+            <div class="row-tables">collector_pg_wal · collector_pg_wal_archive_status · collector_wal_{buffers_full,bytes,fpi,records} · pg_stat_checkpointer_* (7) · pg_stat_bgwriter_* (4)</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Backups &amp; archiving</div>
+            <div class="row-tables">collector_first_recoverability_point · collector_last_{available,failed}_backup_timestamp · pg_stat_archiver_* (9)</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Connections &amp; activity</div>
+            <div class="row-tables">backends_total · backends_waiting_total · backends_max_tx_duration_seconds · pg_stat_database_{xact_commit,xact_rollback} · pg_stat_database_tup_*</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Cache &amp; IO</div>
+            <div class="row-tables">cache_hits · cache_miss · pg_stat_database_blks_{hit,read} · pg_stat_database_blk_{read,write}_time · pg_stat_database_temp_{bytes,files}</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Storage &amp; wraparound</div>
+            <div class="row-tables">pg_database_size_bytes · pg_database_{mxid,xid}_age — transaction-ID wraparound risk, worth alerting on eventually · pg_extensions_update_available</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Collector health</div>
+            <div class="row-tables">collector_collection_duration_seconds · collector_collections_total · collector_postgres_version · last_error · last_update_timestamp · pg_postmaster_start_time (uptime) · pg_stat_database_{conflicts,deadlocks}</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$instance</span>
+        </div>
+        <div class="note">
+          <b>Open question</b>
+          Need to confirm whether <code>cnpg.io/instanceRole</code> (primary/replica) survives as a queryable tag — the pod-discovery scrape only tags what's in <code>pod_label_include</code>, which isn't set yet, so today every panel would need to identify the primary by IP rather than role.
+        </div>
+      </div>
+    </section>
+
+    <section id="process-health">
+      <h2><span class="idx">07</span>Process Health</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div class="purpose">One dashboard, shared across every Go-instrumented exporter, instead of five copies of the same memory/GC/CPU panels. windows_exporter and nvidia_gpu_exporter are Go binaries too (same client_golang collectors), so the Gaming/Dev Desktop's two exporters land here as instances 13/14 rather than getting a duplicate row on that dashboard.</div>
+          <div class="spec-stats">
+            <span><b>43</b>tables</span>
+            <span><b>14</b>instances</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">Memory (heap)</div>
+            <div class="row-tables">go_memstats_heap_{alloc,idle,inuse,objects,released,sys}_bytes · go_memstats_alloc_bytes(_total) · go_memstats_sys_bytes · go_memstats_next_gc_bytes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Garbage collection</div>
+            <div class="row-tables">go_gc_duration_seconds · go_gc_gogc_percent · go_gc_gomemlimit_bytes · go_memstats_last_gc_time_seconds · go_memstats_{mallocs,frees}_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Goroutines &amp; threads</div>
+            <div class="row-tables">go_goroutines · go_threads · go_sched_gomaxprocs_threads · go_sched_latencies_seconds</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Process</div>
+            <div class="row-tables">process_cpu_seconds_total · process_{resident,virtual}_memory_bytes · process_{open_fds,max_fds} · process_start_time_seconds (uptime) · process_network_{receive,transmit}_bytes_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Scrape overhead</div>
+            <div class="row-tables">promhttp_metric_handler_requests_total · promhttp_metric_handler_requests_in_flight</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Cert watcher</div>
+            <div class="row-tables">certwatcher_read_certificate_total · certwatcher_read_certificate_errors_total — CNPG only</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$service (multi-select, all 14 by default)</span>
+        </div>
+        <div class="note">
+          <b>Open question</b>
+          Raw <code>url</code> values (<code>http://192.168.1.202:9962/metrics</code>) aren't a readable legend. Needs either a Grafana value-mapping table or a <code>CASE</code> in the SQL to alias each of the 14 instances to a name like <code>cilium-agent · node1</code> before this is usable — now including <code>windows_exporter · gaming-pc</code> (<code>192.168.1.211:9182</code>) and <code>nvidia_gpu_exporter · gaming-pc</code> (<code>192.168.1.211:9835</code>).
+        </div>
+      </div>
+    </section>
+
+    <section id="windows-desktop">
+      <h2><span class="idx">08</span>Gaming/Dev Desktop</h2>
+      <div class="spec">
+        <div class="spec-head">
+          <div>
+            <div class="purpose">Not a cluster member &mdash; a single Windows gaming/dev box, statically scraped. windows_exporter (OS/CPU/GPU-engine/disk) and nvidia_gpu_exporter (NVML: temp/power/clocks, which windows_exporter can't see) describe the same one machine, so like Cilium's agent+operator they share a dashboard with separate row groups rather than splitting into two.</div>
+          </div>
+          <div class="spec-stats">
+            <span><b>236</b>tables</span>
+            <span><b>1</b>host, 2 exporters</span>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row-item">
+            <div class="row-name">GPU: utilization &amp; engines</div>
+            <div class="row-tables">nvidia_smi_utilization_{gpu,memory,decoder,encoder,jpeg,ofa}_ratio · windows_gpu_engine_time_seconds (per-process &times; per-engine: 3D/Copy/VideoDecode/VideoEncode) &mdash; the headline row, what's actually loading the card right now</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">GPU: VRAM</div>
+            <div class="row-tables">nvidia_smi_memory_{used,free,total,reserved}_bytes · windows_gpu_process_memory_{dedicated,shared,local,non_local,committed}_bytes (per-process) · windows_gpu_{dedicated,shared}_{video,system}_memory_size_bytes · windows_gpu_adapter_memory_{committed,dedicated,shared}_bytes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">GPU: thermal, power &amp; clocks</div>
+            <div class="row-tables">nvidia_smi_temperature_gpu(_tlimit) · nvidia_smi_power_{draw,draw_instant,limit,enforced_power_limit}_watts · nvidia_smi_clocks_current_{graphics,memory,sm,video}_clock_hz vs clocks_max_* · nvidia_smi_pstate · nvidia_smi_fan_speed_ratio</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">GPU: throttle reasons &amp; PCIe</div>
+            <div class="row-tables">nvidia_smi_clocks_event_reasons_{hw_slowdown,hw_thermal_slowdown,hw_power_brake_slowdown,sw_thermal_slowdown,sw_power_cap,sync_boost,gpu_idle,applications_clocks_setting} &mdash; why the card isn't boosting · nvidia_smi_pcie_link_{gen,width}_current vs _max &mdash; flags a card running at reduced lanes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">GPU: encode &amp; identity</div>
+            <div class="row-tables">nvidia_smi_encoder_stats_{average_fps,average_latency,session_count} &mdash; active only while streaming/recording · nvidia_smi_gpu_info · windows_gpu_info · nvidia_smi_{driver_version,compute_cap,inforom_oem,serial} &mdash; stat panels, not time series</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">CPU: utilization</div>
+            <div class="row-tables">windows_cpu_time_total (dpc/idle/interrupt/privileged/user, per-core) · windows_cpu_processor_utility_total (frequency-scaled effective usage) · windows_cpu_processor_performance_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">CPU: frequency &amp; power states</div>
+            <div class="row-tables">windows_cpu_core_frequency_mhz · windows_cpu_cstate_seconds_total (per-core idle-state residency) · windows_cpu_parking_status</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">CPU: interrupts &amp; raw counters</div>
+            <div class="row-tables">windows_cpu_{interrupts,dpcs,clock_interrupts,idle_break_events}_total &mdash; driver/stutter diagnostics · <span class="prune">windows_cpu_processor_{mperf,rtc,privileged_utility}_total</span> &mdash; inputs to the utility% calc above, prune candidate · windows_cpu_logical_processor &mdash; stat panel, core topology</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Memory: overview</div>
+            <div class="row-tables">windows_memory_physical_{free,total}_bytes · windows_memory_available_bytes · windows_memory_committed_bytes vs commit_limit</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Memory: cache &amp; standby lists</div>
+            <div class="row-tables">windows_memory_cache_bytes(_peak) · windows_memory_standby_cache_{core,normal_priority,reserve}_bytes · windows_memory_free_and_zero_page_list_bytes · windows_memory_modified_page_list_bytes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Memory: paging &amp; pagefile</div>
+            <div class="row-tables">windows_memory_page_faults_total · windows_memory_{demand_zero,transition,cache}_faults_total · windows_memory_transition_pages_repurposed_total · windows_memory_write_copies_total · windows_memory_swap_page_{operations,reads,writes}_total · windows_memory_swap_pages_{read,written}_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Memory: kernel pools &amp; system code</div>
+            <div class="row-tables"><span class="prune">windows_memory_pool_{nonpaged,paged}_bytes · pool_{nonpaged,paged}_allocs_total · pool_paged_resident_bytes · windows_memory_system_{cache,code,driver}_resident_bytes · system_{code,driver}_total_bytes · free_system_page_table_entries</span> &mdash; kernel-internal bookkeeping, unlikely to earn a panel on first pass</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Disk: volume capacity &amp; queue</div>
+            <div class="row-tables">windows_logical_disk_{free,size}_bytes · info · requests_queued · avg_{read,write}_requests_queued</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Disk: volume IOPS, throughput &amp; latency</div>
+            <div class="row-tables">windows_logical_disk_{reads,writes}_total · {read,write}_bytes_total · {read,write}_seconds_total · {read,write}_latency_seconds_total · read_write_latency_seconds_total · idle_seconds_total · split_ios_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Disk: physical IOPS, throughput &amp; latency</div>
+            <div class="row-tables">windows_physical_disk_{reads,writes}_total · {read,write}_bytes_total · {read,write}_latency_seconds_total · read_write_latency_seconds_total · idle_seconds_total · requests_queued · split_ios_total &mdash; per spindle/NVMe rather than per drive letter, catches C:/D: sharing one physical disk</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Disk: drive health</div>
+            <div class="row-tables">windows_diskdrive_{availability,status,partitions,size,info} &mdash; SMART-adjacent, no temperature/wear data</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Network</div>
+            <div class="row-tables">windows_net_bytes_{received,sent,total}_total · current_bandwidth_bytes · windows_net_packets_{received,sent,total}_total · packets_{outbound,received}_{discarded,errors}_total · packets_received_unknown_total · output_queue_length_packets · windows_net_nic_info · nic_address_info · nic_operation_status</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Process: CPU &amp; memory</div>
+            <div class="row-tables">windows_process_cpu_time_total · handles · threads · priority_base · working_set_{bytes,peak_bytes,private_bytes} · {private,virtual,page_file,pool}_bytes</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Process: I/O &amp; identity</div>
+            <div class="row-tables">windows_process_io_bytes_total · io_operations_total · page_faults_total · windows_process_info · start_time_seconds_timestamp (uptime) &mdash; scoped by <code>--collector.process.include</code> to vmmem*/docker*/cargo/rustc, not every process on the box</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Windows Update</div>
+            <div class="row-tables">windows_update_pending_info (category/severity/title) · pending_published_timestamp · scrape_{query_duration,timestamp}_seconds &mdash; catches an update queued to force a reboot mid-session</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Services</div>
+            <div class="row-tables">windows_service_{state,start_mode,info,process} &mdash; see open question below, unfiltered this is every service on the box</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Boot &amp; scheduler load</div>
+            <div class="row-tables">windows_system_boot_time_timestamp (uptime) · windows_os_{info,hostname} &mdash; stat panels · windows_system_processor_queue_length · windows_system_context_switches_total · windows_system_system_calls_total · windows_system_{processes,threads} vs processes_limit · exception_dispatches_total</div>
+          </div>
+          <div class="row-item">
+            <div class="row-name">Collector health</div>
+            <div class="row-tables">windows_exporter_collector_{duration_seconds,success,timeout} · windows_exporter_{build_info,scrape_duration_seconds} · nvidia_smi_{last_collect_success,last_collect_duration_seconds,failed_scrapes_total,command_exit_code} · nvidia_gpu_exporter_build_info</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag">$disk</span>
+          <span class="tag">$nic</span>
+          <span class="tag">$process</span>
+        </div>
+        <div class="note">
+          <b>Open question</b>
+          <code>windows_service_*</code> has no <code>--collector.service.include</code> filter set (defaults to every service, typically 150&ndash;250 on a normal Windows install) &mdash; needs a name filter before that row is usable at all, same shape as the CNPG <code>instanceRole</code> gap above. Candidate list: <code>com.docker.service</code>, <code>LxssManager</code> (WSL2, what Docker Desktop actually runs on), <code>WinDefend</code> (real-time scanning is a known gaming/build-time stutter source), <code>AudioSrv</code>, <code>wuauserv</code> (ties to the Windows Update row above — is the service itself even running), <code>nvidia_gpu_exporter</code> (self; note windows_exporter can't self-monitor this way anymore since it's a Task Scheduler job, not a service — its health has to come from the Collector health row or from data going stale, not from a service-state row), and whichever NVIDIA driver container service is actually installed (name varies by driver version — not yet confirmed on this box).
+        </div>
+      </div>
+    </section>
+
+    <footer id="next">
+      <h2 style="margin-top:0"><span class="idx">·</span>Build order</h2>
+      <p>Suggested sequence, smallest/most-certain first so the panel-and-provisioning pattern gets validated before it's replicated across the bigger sources:</p>
+      <ol>
+        <li><b>Kubernetes Cluster</b> or <b>CoreDNS</b> — both ~10–25 tables, single-purpose, data already verified end-to-end.</li>
+        <li><b>Longhorn</b> — larger, but every row maps to an obvious operational question.</li>
+        <li><b>ingress-nginx</b>, <b>Process Health</b> — moderate size, the latter needs the instance-aliasing question resolved first.</li>
+        <li><b>CNPG Postgres</b> — resolve the instance-role tagging question before or during.</li>
+        <li><b>Cilium</b> — last, and possibly only the first three rows to start.</li>
+        <li><b>Gaming/Dev Desktop</b> — data is already flowing and verified end-to-end (this one needed real infra work just to get scraping working at all, unlike the others), but at 236 tables it's the largest dashboard here by a wide margin. Worth building GPU + CPU + Memory first since those map directly to the stated purpose, and treating Process/Update/Services/System as build-on-demand rather than day-one.</li>
+      </ol>
+      <p>Pick one and we'll build it.</p>
+    </footer>
+  </main>
+</div>
