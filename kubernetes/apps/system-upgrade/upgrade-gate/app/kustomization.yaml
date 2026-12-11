@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./rbac.yaml
+  - ./cronjob.yaml
+  # GitHub token for merging. Optional while DRY_RUN is on - see
+  # ../README.md for how to create and encrypt it, then uncomment.
+  # - ./secret.sops.yaml
+configMapGenerator:
+  - name: upgrade-gate-script
+    files:
+      - upgrade_gate.py=src/upgrade_gate.py

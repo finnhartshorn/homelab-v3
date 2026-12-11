@@ -1,0 +1,97 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: upgrade-gate
+spec:
+  # Hourly through the day. The script itself also refuses to merge inside
+  # the 01:00-05:00 maintenance window or within an hour of it, so the
+  # schedule is a convenience, not the safety net.
+  schedule: "17 8-22 * * *"
+  timeZone: "Australia/Sydney"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: upgrade-gate
+        spec:
+          restartPolicy: Never
+          serviceAccountName: upgrade-gate
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: upgrade-gate
+              image: docker.io/library/python:3.15.3-alpine3.25
+              command: ["python3", "/app/upgrade_gate.py"]
+              env:
+                # Report what it would merge without merging. Turn off once
+                # the decisions in the upgrade-gate-status ConfigMap look
+                # right against the live cluster.
+                - name: DRY_RUN
+                  value: "true"
+                - name: GITHUB_REPO
+                  value: finnhartshorn/homelab-v3
+                - name: GITHUB_BASE_BRANCH
+                  value: main
+                - name: MERGE_METHOD
+                  value: squash
+                # Must match spec.maintenance.windows in tuppr/config.
+                - name: TIMEZONE
+                  value: Australia/Sydney
+                - name: WINDOW_START_HOUR
+                  value: "1"
+                - name: WINDOW_DURATION_HOURS
+                  value: "4"
+                - name: BLACKOUT_BEFORE_WINDOW_MINUTES
+                  value: "60"
+                - name: MIN_SOAK_MINUTES
+                  value: "60"
+                # When both kinds have an eligible PR, which goes first:
+                # talos-first | kubernetes-first.
+                - name: KIND_ORDER
+                  value: talos-first
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+              envFrom:
+                # GITHUB_TOKEN. Without it the gate still runs (GitHub's
+                # anonymous API is enough to read this public repo) but can
+                # never merge.
+                - secretRef:
+                    name: upgrade-gate-github
+                    optional: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: upgrade-gate-script

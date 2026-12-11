@@ -1,0 +1,68 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: upgrade-gate
+---
+# Everything the gate reads is cluster-scoped or lives outside
+# system-upgrade, so this needs a ClusterRole. All read-only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: upgrade-gate
+rules:
+  # Talos version (status.nodeInfo.osImage), kubelet version, Ready/cordoned.
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  # kube-apiserver/controller-manager/scheduler static pods in kube-system,
+  # to check every control-plane component's image tag, not just whichever
+  # apiserver the VIP happens to route /version to. (Same read access
+  # telegraf already has.)
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["tuppr.home-operations.com"]
+    resources: ["talosupgrades", "kubernetesupgrades"]
+    resourceNames: ["cluster"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: upgrade-gate
+subjects:
+  - kind: ServiceAccount
+    name: upgrade-gate
+    namespace: system-upgrade
+roleRef:
+  kind: ClusterRole
+  name: upgrade-gate
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: upgrade-gate
+rules:
+  # Read etcd-health-watcher's result, and write our own decision to
+  # upgrade-gate-status (server-side apply needs create for the first run).
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["etcd-health", "upgrade-gate-status"]
+    verbs: ["get", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: upgrade-gate
+subjects:
+  - kind: ServiceAccount
+    name: upgrade-gate
+roleRef:
+  kind: Role
+  name: upgrade-gate
+  apiGroup: rbac.authorization.k8s.io
