@@ -9,8 +9,10 @@
     ':semanticCommits',
     ':separatePatchReleases',
   ],
-  dependencyDashboard: true,
-  dependencyDashboardTitle: 'Renovate Dashboard 🤖',
+  dependencyDashboard: {
+    enabled: true,
+    title: 'Renovate Dashboard 🤖',
+  },
   suppressNotifications: [
     'prEditedNotification',
     'prIgnoreNotification',
@@ -21,12 +23,6 @@
   ignorePaths: [
     '**/*.sops.*',
   ],
-  // code.forgejo.org intermittently rate-limits/blocks Renovate's lookup
-  // requests, surfacing as spurious "Failed to look up ... no-result"
-  // dependency dashboard warnings (this is worse for us than most repos
-  // since :disableRateLimiting is set above). Throttling requests to this
-  // host specifically works around it.
-  // See: https://github.com/renovatebot/renovate/discussions/42144
   hostRules: [
     {
       matchHost: 'code.forgejo.org',
@@ -335,7 +331,7 @@
         'talconfig.yaml/talosupgrade.yaml now track siderolabs/talos via',
         'github-releases (see customManagers below), which reports tags with',
         'their native "v" prefix - the aqua-sourced CLI package does not, so',
-        'strip it here too, scoped to this datasource so it doesn\'t touch the',
+        "strip it here too, scoped to this datasource so it doesn't touch the",
         'aqua package itself',
       ],
       matchDatasources: [
