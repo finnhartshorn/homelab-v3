@@ -40,6 +40,10 @@ spec:
                 # Adopt the branches and PRs the Mend-hosted app opened.
                 - name: RENOVATE_IGNORE_PR_AUTHOR
                   value: "true"
+                # The home registry resolves to a private address. Renovate only
+                # accepts allowInternal here, not in the repo's config.
+                - name: RENOVATE_HOST_RULES
+                  value: '[{"matchHost":"git.finnethen.com","allowInternal":true}]'
                 - name: LOG_LEVEL
                   value: info
               envFrom:
