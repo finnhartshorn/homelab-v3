@@ -85,7 +85,9 @@ under the 60/hour anonymous limit).
    sops --encrypt --in-place kubernetes/apps/system-upgrade/upgrade-gate/app/secret.sops.yaml
    ```
 
-   and uncomment `./secret.sops.yaml` in `app/kustomization.yaml`.
+   and uncomment `./secret.sops.yaml` in `app/kustomization.yaml`. (`ks.yaml`
+   declares SOPS decryption itself, because its substitution-disabled label
+   skips the cluster-wide patch that would otherwise add it.)
 3. Watch a few runs in `upgrade-gate-status`. When the `would-merge`
    decisions look right, set `DRY_RUN` to `"false"` in `app/cronjob.yaml`.
 

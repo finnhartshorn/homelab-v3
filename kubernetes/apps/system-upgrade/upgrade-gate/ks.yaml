@@ -6,7 +6,9 @@ metadata:
   name: &app upgrade-gate
   namespace: flux-system
   # The gate's script ships in a generated ConfigMap; keep Flux's ${VAR}
-  # postBuild substitution away from it.
+  # postBuild substitution away from it. This label also opts out of the
+  # cluster-apps patch that adds SOPS decryption (kubernetes/flux/cluster/
+  # ks.yaml), so decryption is declared explicitly below for the token.
   labels:
     substitution.flux.home.arpa/disabled: "true"
 spec:
@@ -19,6 +21,10 @@ spec:
     - name: etcd-health-watcher
   path: ./kubernetes/apps/system-upgrade/upgrade-gate/app
   prune: true
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
   sourceRef:
     kind: GitRepository
     name: flux-system
