@@ -32,7 +32,12 @@ An hourly CronJob (08:17–22:17 Sydney) runs `app/src/upgrade_gate.py`, which:
      same version as the kubelet. Renovate groups the two, but alpine/k8s
      usually publishes later, so the PR first appears with only kubelet
      bumped (like #368) and is held until a later Renovate run adds the
-     alpine/k8s bump. A PR where the two versions differ is refused.
+     alpine/k8s bump. A PR where the two versions differ is refused. The
+     gate also reads the files that pin the image on the PR head
+     (`KUBECTL_IMAGE_PATHS`, defaults to the three current users) and
+     refuses the PR if any reference there is still on the old version.
+     Add a path to `KUBECTL_IMAGE_PATHS` if a new file starts using the
+     image.
    - is mergeable, not a draft, with all checks finished green
 5. If everything passes, squash-merges one eligible PR, pinned to the head
    SHA it checked. Talos PRs always go before Kubernetes PRs, lowest version

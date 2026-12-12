@@ -437,12 +437,50 @@ class CandidateTests(unittest.TestCase):
         self.assertIs(ug.choose([k, t1], self.cfg), t1)
         self.assertIs(ug.choose([k], self.cfg), k)
 
-    def test_choose_falls_back_and_picks_lowest(self):
-        t = Candidate(1, "t", "s", kind=TALOS, target=Version(1, 14, 8), problems=["nope"])
+    def test_ineligible_talos_holds_kubernetes(self):
+        t = Candidate(1, "t", "s", kind=TALOS, target=Version(1, 14, 8), problems=["checks still running: a"])
         k1 = Candidate(2, "k", "s", kind=KUBERNETES, target=Version(1, 38, 0))
         k2 = Candidate(3, "k", "s", kind=KUBERNETES, target=Version(1, 37, 4))
-        self.assertIs(ug.choose([t, k1, k2], self.cfg), k2)
-        self.assertIsNone(ug.choose([t], self.cfg))
+        cands = [t, k1, k2]
+        ug.apply_kind_order(cands, self.cfg)
+        self.assertIsNone(ug.choose(cands, self.cfg))
+        self.assertEqual(k1.problems, ["waiting for open talos PR #1 to merge first"])
+        self.assertFalse(t.problems == [])
+        # Once the Talos PR is gone the lowest Kubernetes step goes.
+        k1 = Candidate(2, "k", "s", kind=KUBERNETES, target=Version(1, 38, 0))
+        k2 = Candidate(3, "k", "s", kind=KUBERNETES, target=Version(1, 37, 4))
+        cands = [k1, k2]
+        ug.apply_kind_order(cands, self.cfg)
+        self.assertIs(ug.choose(cands, self.cfg), k2)
+
+    def test_kubernetes_first_holds_talos(self):
+        cfg = Config(kind_order="kubernetes-first")
+        t = Candidate(1, "t", "s", kind=TALOS, target=Version(1, 14, 8))
+        k = Candidate(2, "k", "s", kind=KUBERNETES, target=Version(1, 37, 4), problems=["nope"])
+        ug.apply_kind_order([t, k], cfg)
+        self.assertEqual(t.problems, ["waiting for open kubernetes PR #2 to merge first"])
+        self.assertIsNone(ug.choose([t, k], cfg))
+
+    def test_kubectl_head_problem(self):
+        target = Version(1, 37, 4)
+        ok = {p: "image: docker.io/alpine/k8s:1.37.4\n" for p in KUBECTL_FILES}
+        self.assertIsNone(ug.kubectl_head_problem(ok, target))
+        stale = {**ok, KUBECTL_FILES[2]: "image: docker.io/alpine/k8s:1.37.3\n"}
+        self.assertIn("still has docker.io/alpine/k8s 1.37.3", ug.kubectl_head_problem(stale, target))
+        missing = {**ok, KUBECTL_FILES[1]: None}
+        self.assertIn("not found on the PR", ug.kubectl_head_problem(missing, target))
+        gone = {**ok, KUBECTL_FILES[0]: "image: something-else\n"}
+        self.assertIn("no docker.io/alpine/k8s reference", ug.kubectl_head_problem(gone, target))
+        mixed = {**ok, KUBECTL_FILES[0]: "a: docker.io/alpine/k8s:1.37.4\nb: docker.io/alpine/k8s:1.37.3\n"}
+        self.assertIn("1.37.3", ug.kubectl_head_problem(mixed, target))
+
+    def test_evaluate_uses_head_texts(self):
+        cr, tc = k8s_cr("v1.37.4"), talconfig(k="1.37.4")
+        stale = {p: "image: docker.io/alpine/k8s:1.37.4\n" for p in KUBECTL_FILES}
+        stale[KUBECTL_FILES[2]] = "image: docker.io/alpine/k8s:1.37.3\n"
+        c = Candidate(10, "t", "sha", kind=KUBERNETES)
+        ug.evaluate_candidate(c, desired(), cr, tc, talconfig(), pr(), None, kubectl_diff(), stale)
+        self.assertTrue(any("still has docker.io/alpine/k8s 1.37.3" in p for p in c.problems), c.problems)
 
     def test_choose_fixed_order(self):
         t = Candidate(1, "t", "s", kind=TALOS, target=Version(1, 14, 8))
@@ -532,6 +570,9 @@ def healthy_world(cfg):
            [cfg.kubernetes_cr_path, cfg.talconfig_path] + kubectl_diff(), cfg.kubernetes_cr_path, k8s_cr("v1.37.4"), talconfig(k="1.37.4"))
     add_pr(370, "feat(container): update prowlarr", "p370", ["kubernetes/apps/arr/prowlarr/app/helmrelease.yaml"], None, None, None)
 
+    for path in cfg.kubectl_image_paths:
+        gh.files[(path, "k368")] = "          image: docker.io/alpine/k8s:1.37.4\n"
+
     kube = FakeKube()
     kube.objects["/api/v1/nodes"] = {"items": [node("node1"), node("node2"), node("node3")]}
     kube.objects["/version"] = {"gitVersion": "v1.37.3"}
@@ -609,6 +650,27 @@ class RunTests(unittest.TestCase):
         self.assertEqual(r.decision, "merged")
         self.assertEqual(gh.merged, [(368, "k368")])
 
+    def test_ineligible_talos_pr_holds_kubernetes_pr(self):
+        cfg = Config(dry_run=False, github_token="x")
+        gh, kube = healthy_world(cfg)
+        gh.checks["t369"] = [{"name": "Flux Local Test", "status": "in_progress"}]
+        r = ug.run(cfg, gh, kube, NOON_SYD)
+        self.assertEqual(r.decision, "nothing-to-do")
+        self.assertEqual(gh.merged, [])
+        self.assertIn("waiting for open talos PR #369", r.to_configmap(NOON_SYD, cfg)["candidates"])
+
+    def test_k8s_pr_with_one_unbumped_kubectl_ref_is_held(self):
+        cfg = Config(dry_run=False, github_token="x")
+        gh, kube = healthy_world(cfg)
+        gh.prs = [p for p in gh.prs if p["number"] != 369]
+        # The diff shows 2 of 3 references moved (a clean-looking bump).
+        gh.pr_file_lists[368] = [{"filename": cfg.kubernetes_cr_path, "patch": ""}, {"filename": cfg.talconfig_path, "patch": ""}] + kubectl_diff(paths=KUBECTL_FILES[:2])
+        gh.files[(KUBECTL_FILES[2], "k368")] = "image: docker.io/alpine/k8s:1.37.3\n"
+        r = ug.run(cfg, gh, kube, NOON_SYD)
+        self.assertEqual(r.decision, "nothing-to-do")
+        self.assertEqual(gh.merged, [])
+        self.assertIn("tuppr-watchdog/app/cronjob.yaml still has docker.io/alpine/k8s 1.37.3", r.to_configmap(NOON_SYD, cfg)["candidates"])
+
     def test_nothing_to_do(self):
         cfg = Config(dry_run=False, github_token="x")
         gh, kube = healthy_world(cfg)
@@ -624,7 +686,8 @@ class RunTests(unittest.TestCase):
         self.assertEqual(data["decision"], "would-merge")
         self.assertEqual(data["desiredTalos"], "v1.14.7")
         self.assertTrue(data["pr"].startswith("#369 "))
-        self.assertIn("#368 kubernetes v1.37.4: eligible", data["candidates"])
+        # Eligible on its own merits, but held behind the open Talos PR.
+        self.assertIn("#368 kubernetes v1.37.4: waiting for open talos PR #369 to merge first", data["candidates"])
         self.assertTrue(all(isinstance(v, str) for v in data.values()))
 
 

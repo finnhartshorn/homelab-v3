@@ -79,6 +79,14 @@ class Config:
     talos_cr_path: str = "kubernetes/apps/system-upgrade/tuppr/config/talosupgrade.yaml"
     kubernetes_cr_path: str = "kubernetes/apps/system-upgrade/tuppr/config/kubernetesupgrade.yaml"
     talconfig_path: str = "kubernetes/bootstrap/talos/talconfig.yaml"
+    # Every file that pins docker.io/alpine/k8s. A Kubernetes PR is only
+    # eligible if, on its head commit, every reference in these files is at
+    # the new version. Add a path here when a new file starts using the image.
+    kubectl_image_paths: tuple = (
+        "kubernetes/apps/system-upgrade/etcd-health-watcher/app/deployment.yaml",
+        "kubernetes/apps/system-upgrade/tuppr-log-capture/app/deployment.yaml",
+        "kubernetes/apps/system-upgrade/tuppr-watchdog/app/cronjob.yaml",
+    )
 
     timezone: str = "Australia/Sydney"
     # Must match spec.maintenance.windows in the tuppr CRs.
@@ -114,6 +122,9 @@ class Config:
         c.talos_cr_path = os.environ.get("TALOS_CR_PATH", c.talos_cr_path)
         c.kubernetes_cr_path = os.environ.get("KUBERNETES_CR_PATH", c.kubernetes_cr_path)
         c.talconfig_path = os.environ.get("TALCONFIG_PATH", c.talconfig_path)
+        raw_paths = os.environ.get("KUBECTL_IMAGE_PATHS", "")
+        if raw_paths.strip():
+            c.kubectl_image_paths = tuple(p.strip() for p in raw_paths.split(",") if p.strip())
         c.timezone = os.environ.get("TIMEZONE", c.timezone)
         c.window_start_hour = _env_int("WINDOW_START_HOUR", c.window_start_hour)
         c.window_duration_hours = _env_int("WINDOW_DURATION_HOURS", c.window_duration_hours)
@@ -503,6 +514,23 @@ def kubectl_image_problem(files: list[dict], target: Version) -> Optional[str]:
     return None
 
 
+def kubectl_head_problem(texts: dict[str, Optional[str]], target: Version) -> Optional[str]:
+    """Check the PR's head commit, not just its diff: every docker.io/alpine/k8s
+    reference in the known files must be at the target version. Catches a PR
+    that bumps only some of the references (the diff check alone only proves
+    the references it touches were all moved)."""
+    for path, text in texts.items():
+        if text is None:
+            return f"{path} not found on the PR, can't verify its docker.io/alpine/k8s version"
+        tags = _KUBECTL_IMAGE_RE.findall(text)
+        if not tags:
+            return f"{path} has no docker.io/alpine/k8s reference on the PR; update KUBECTL_IMAGE_PATHS if it moved"
+        stale = sorted({t for t in tags if Version.try_parse(t) != target})
+        if stale:
+            return f"{path} still has docker.io/alpine/k8s {', '.join(stale)} on the PR, want {target}"
+    return None
+
+
 def evaluate_candidate(
     cand: Candidate,
     desired: Desired,
@@ -512,6 +540,7 @@ def evaluate_candidate(
     pr: dict,
     checks_problem: Optional[str],
     files: Optional[list[dict]] = None,
+    kubectl_head_texts: Optional[dict[str, Optional[str]]] = None,
 ) -> None:
     kind = cand.kind
     assert kind is not None
@@ -527,6 +556,10 @@ def evaluate_candidate(
         p = kubectl_image_problem(files or [], cand.target)
         if p:
             cand.problems.append(p)
+        elif kubectl_head_texts is not None:
+            p = kubectl_head_problem(kubectl_head_texts, cand.target)
+            if p:
+                cand.problems.append(p)
     try:
         tc = parse_talconfig(talconfig_text)
         tc_version = tc.talos if kind == TALOS else tc.kubernetes
@@ -578,9 +611,25 @@ def checks_problem(check_runs: list[dict], statuses: list[dict]) -> Optional[str
     return None
 
 
+def apply_kind_order(cands: list[Candidate], cfg: Config) -> None:
+    """Enforce the kind order strictly: while any PR of the preferred kind
+    (Talos, by default) is open, PRs of the other kind wait, even if the
+    preferred one is temporarily ineligible (CI running, soaking, held). An
+    upgrade PR that can't merge therefore holds the queue and shows up in
+    the status ConfigMap, instead of letting a later step jump ahead."""
+    first = KUBERNETES if cfg.kind_order == "kubernetes-first" else TALOS
+    ahead = sorted(c.number for c in cands if c.kind == first)
+    if not ahead:
+        return
+    refs = ", ".join(f"#{n}" for n in ahead)
+    for c in cands:
+        if c.kind is not None and c.kind != first:
+            c.problems.append(f"waiting for open {first} PR {refs} to merge first")
+
+
 def choose(cands: list[Candidate], cfg: Config) -> Optional[Candidate]:
-    """The preferred kind's lowest eligible version, falling back to the
-    other kind only when the preferred one has nothing eligible."""
+    """The preferred kind's lowest eligible version. Call apply_kind_order
+    first so the other kind is held while a preferred-kind PR is open."""
     eligible = [c for c in cands if c.eligible]
     if not eligible:
         return None
@@ -816,6 +865,16 @@ def run(cfg: Config, gh: GitHub, kube: Kube, now: dt.datetime) -> Result:
         full = gh.pr(cand.number)  # list endpoint omits mergeable
         cand.head_sha = full["head"]["sha"]
         cp = checks_problem(gh.check_runs(cand.head_sha), gh.statuses(cand.head_sha))
+        head_texts = None
+        if kind == KUBERNETES:
+            head_texts = {}
+            for path in cfg.kubectl_image_paths:
+                try:
+                    head_texts[path] = gh.file(path, cand.head_sha)
+                except HTTPError as e:
+                    if e.status != 404:
+                        raise
+                    head_texts[path] = None
         evaluate_candidate(
             cand,
             desired,
@@ -825,9 +884,11 @@ def run(cfg: Config, gh: GitHub, kube: Kube, now: dt.datetime) -> Result:
             full,
             cp,
             files,
+            head_texts,
         )
         cands.append(cand)
 
+    apply_kind_order(cands, cfg)
     chosen = choose(cands, cfg)
     if reasons:
         return Result("blocked", reasons, desired, cands, chosen)

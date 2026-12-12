@@ -57,8 +57,8 @@ spec:
                   value: "60"
                 - name: MIN_SOAK_MINUTES
                   value: "60"
-                # When both kinds have an eligible PR, which goes first:
-                # talos-first | kubernetes-first.
+                # Which kind goes first: talos-first | kubernetes-first. While
+                # a PR of the first kind is open, the other kind waits.
                 - name: KIND_ORDER
                   value: talos-first
                 - name: POD_NAMESPACE
