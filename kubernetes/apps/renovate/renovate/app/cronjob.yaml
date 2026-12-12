@@ -1,0 +1,69 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate
+spec:
+  # Suspended until the renovate-github-app Secret exists and the Mend-hosted
+  # app has been uninstalled; two Renovates would fight over the same branches.
+  suspend: true
+  schedule: "7 * * * *"
+  timeZone: "Australia/Sydney"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+      backoffLimit: 0
+      # Below the one-hour life of the GitHub App installation token.
+      activeDeadlineSeconds: 3300
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: renovate
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12021
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:45.30.9
+              args: ["node", "/scripts/run.mjs"]
+              env:
+                - name: RENOVATE_PLATFORM
+                  value: github
+                - name: RENOVATE_REPOSITORIES
+                  value: finnhartshorn/homelab-v3
+                # Adopt the branches and PRs the Mend-hosted app opened.
+                - name: RENOVATE_IGNORE_PR_AUTHOR
+                  value: "true"
+                - name: LOG_LEVEL
+                  value: info
+              envFrom:
+                # GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY
+                - secretRef:
+                    name: renovate-github-app
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: renovate-launcher
