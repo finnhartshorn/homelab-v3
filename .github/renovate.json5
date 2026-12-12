@@ -18,12 +18,6 @@
     'prIgnoreNotification',
   ],
   timezone: 'Australia/Sydney',
-  // PRs open any day; Renovate only automerges at weekends.
-  automergeSchedule: [
-    'every weekend',
-  ],
-  // GitHub's own auto-merge would ignore automergeSchedule.
-  platformAutomerge: false,
   // Commits on branches opened by the Mend-hosted app aren't human edits.
   gitIgnoredAuthors: [
     '29139614+renovate[bot]@users.noreply.github.com',
