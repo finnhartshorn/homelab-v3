@@ -17,8 +17,16 @@
     'prEditedNotification',
     'prIgnoreNotification',
   ],
-  schedule: [
+  timezone: 'Australia/Sydney',
+  // PRs open any day; Renovate only automerges at weekends.
+  automergeSchedule: [
     'every weekend',
+  ],
+  // GitHub's own auto-merge would ignore automergeSchedule.
+  platformAutomerge: false,
+  // Commits on branches opened by the Mend-hosted app aren't human edits.
+  gitIgnoredAuthors: [
+    '29139614+renovate[bot]@users.noreply.github.com',
   ],
   ignorePaths: [
     '**/*.sops.*',
@@ -61,6 +69,17 @@
     ],
   },
   packageRules: [
+    {
+      description: [
+        'Renovate releases several times a day - only update itself weekly',
+      ],
+      matchPackageNames: [
+        'ghcr.io/renovatebot/renovate',
+      ],
+      schedule: [
+        'every weekend',
+      ],
+    },
     {
       description: [
         'Servarr apps (sonarr/radarr/prowlarr) are tracked via github-releases',
@@ -230,20 +249,6 @@
     },
     {
       description: [
-        'git.finnethen.com is only reachable from the home network, so',
-        'Mend-hosted Renovate can never reach its registry API - disable',
-        'lookups to avoid timeouts/no-result warnings on every run',
-      ],
-      matchDatasources: [
-        'docker',
-      ],
-      matchPackageNames: [
-        'git.finnethen.com/**',
-      ],
-      enabled: false,
-    },
-    {
-      description: [
         'Flux Operator Group',
       ],
       groupName: 'Flux Operator',
@@ -309,6 +314,10 @@
         'while it builds/pushes.',
       ],
       groupName: 'Talos',
+      // The upgrade gate merges these, so only open them at weekends.
+      schedule: [
+        'every weekend',
+      ],
       matchDatasources: [
         'docker',
         'github-releases',
@@ -378,6 +387,10 @@
         'tuppr/us a PR per intermediate step',
       ],
       groupName: 'Kubernetes',
+      // The upgrade gate merges these, so only open them at weekends.
+      schedule: [
+        'every weekend',
+      ],
       matchDatasources: [
         'docker',
       ],
