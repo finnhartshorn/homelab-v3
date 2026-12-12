@@ -87,6 +87,7 @@ spec:
         - name: config
           mountPath: /data/config
         image:
+          # renovate: datasource=docker depName=ghcr.io/coder/code-server
           tag: 4.146.0
         resources:
           requests:
