@@ -223,6 +223,22 @@
     },
     {
       description: [
+        'Auto merge minor and patch for our own images',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'git.finnethen.com/**',
+      ],
+      matchUpdateTypes: [
+        'minor',
+        'patch',
+      ],
+      automerge: true,
+    },
+    {
+      description: [
         'Auto merge patch-only for sensitive infrastructure',
       ],
       matchPackageNames: [
