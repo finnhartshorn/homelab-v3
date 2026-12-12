@@ -35,11 +35,10 @@ spec:
               image: docker.io/library/python:3.15.3-alpine3.25
               command: ["python3", "/app/upgrade_gate.py"]
               env:
-                # Report what it would merge without merging. Turn off once
-                # the decisions in the upgrade-gate-status ConfigMap look
-                # right against the live cluster.
+                # "true" reports what it would merge without merging. Live
+                # since 2026-12-12; flip back to "true" to pause merging.
                 - name: DRY_RUN
-                  value: "true"
+                  value: "false"
                 - name: GITHUB_REPO
                   value: finnhartshorn/homelab-v3
                 - name: GITHUB_BASE_BRANCH
