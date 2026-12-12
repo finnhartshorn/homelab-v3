@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: piper
-          image: rhasspy/wyoming-piper:2.5.5
+          image: rhasspy/wyoming-piper:2.5.6
           args:
             - --voice
             - en_GB-jenny_dioco-medium
