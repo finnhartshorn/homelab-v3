@@ -5,9 +5,7 @@ kind: Kustomization
 resources:
   - ./rbac.yaml
   - ./cronjob.yaml
-  # GitHub token for merging. Optional while DRY_RUN is on - see
-  # ../README.md for how to create and encrypt it, then uncomment.
-  # - ./secret.sops.yaml
+  - ./secret.sops.yaml
 configMapGenerator:
   - name: upgrade-gate-script
     files:
