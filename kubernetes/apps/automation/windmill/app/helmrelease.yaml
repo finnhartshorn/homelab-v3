@@ -39,6 +39,9 @@ spec:
               memory: 1Gi
         - name: "native"
           replicas: 1
+          # The chart default is 7 days, which lets one hung worker stall a
+          # node drain and fail the Talos upgrade.
+          terminationGracePeriodSeconds: 120
           resources:
             limits:
               memory: 1Gi
