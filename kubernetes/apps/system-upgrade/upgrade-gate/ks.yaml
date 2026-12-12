@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app upgrade-gate
+  namespace: flux-system
+  # The gate's script ships in a generated ConfigMap; keep Flux's ${VAR}
+  # postBuild substitution away from it. This label also opts out of the
+  # cluster-apps patch that adds SOPS decryption (kubernetes/flux/cluster/
+  # ks.yaml), so decryption is declared explicitly below for the token.
+  labels:
+    substitution.flux.home.arpa/disabled: "true"
+spec:
+  targetNamespace: system-upgrade
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: tuppr
+    - name: etcd-health-watcher
+  path: ./kubernetes/apps/system-upgrade/upgrade-gate/app
+  prune: true
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: false
+  interval: 30m
+  timeout: 5m

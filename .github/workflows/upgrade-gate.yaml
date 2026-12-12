@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: "Upgrade Gate"
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - kubernetes/apps/system-upgrade/upgrade-gate/**
+      - .github/workflows/upgrade-gate.yaml
+
+jobs:
+  test:
+    name: Upgrade Gate Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s kubernetes/apps/system-upgrade/upgrade-gate/app/src -v
