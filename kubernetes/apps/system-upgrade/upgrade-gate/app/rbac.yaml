@@ -45,11 +45,17 @@ kind: Role
 metadata:
   name: upgrade-gate
 rules:
-  # Read etcd-health-watcher's result, and write our own decision to
-  # upgrade-gate-status (server-side apply needs create for the first run).
+  # Read etcd-health-watcher's result. Read-only: the gate must not be able
+  # to rewrite the health signal it gates on.
   - apiGroups: [""]
     resources: ["configmaps"]
-    resourceNames: ["etcd-health", "upgrade-gate-status"]
+    resourceNames: ["etcd-health"]
+    verbs: ["get"]
+  # Read and write our own decision to upgrade-gate-status (server-side
+  # apply needs create for the first run, below).
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["upgrade-gate-status"]
     verbs: ["get", "patch"]
   - apiGroups: [""]
     resources: ["configmaps"]
