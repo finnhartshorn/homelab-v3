@@ -68,9 +68,18 @@
         'upstream publishes new majors as prereleases and the home-operations',
         'image tags are indistinguishable from stable ones. Disable the',
         'helm-values docker lookup for the same images to avoid duplicate PRs.',
+        '',
+        'The "flux" manager also extracts images from HelmRelease values',
+        '(the dependency dashboard lists them under "flux", not "helm-values"),',
+        'so it has to be disabled here too - otherwise it opens a docker-tag',
+        'PR per release, including sonarr v5 (a beta line, see below).',
       ],
       matchManagers: [
         'helm-values',
+        'flux',
+      ],
+      matchDatasources: [
+        'docker',
       ],
       matchPackageNames: [
         'ghcr.io/home-operations/prowlarr',
@@ -159,6 +168,8 @@
         'code.forgejo.org/forgejo/runner',
         'docker.io/docker',
         'rhasspy/wyoming-piper',
+        'ghcr.io/music-assistant/server',
+        'ghcr.io/coder/code-server',
       ],
       matchUpdateTypes: [
         'minor',
@@ -207,6 +218,8 @@
         'coredns',
         'ghcr.io/coredns/charts/coredns',
         'ghcr.io/home-operations/charts/tuppr',
+        'cloudnative-pg',
+        'ghcr.io/home-assistant/home-assistant',
       ],
       matchUpdateTypes: [
         'patch',
