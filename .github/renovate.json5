@@ -33,6 +33,11 @@
   ],
   hostRules: [
     {
+      // The home registry resolves to a private address.
+      matchHost: 'git.finnethen.com',
+      allowInternal: true,
+    },
+    {
       matchHost: 'code.forgejo.org',
       concurrentRequestLimit: 1,
       maxRequestsPerSecond: 1,

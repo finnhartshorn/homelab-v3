@@ -4,9 +4,6 @@ kind: CronJob
 metadata:
   name: renovate
 spec:
-  # Suspended until the renovate-github-app Secret exists and the Mend-hosted
-  # app has been uninstalled; two Renovates would fight over the same branches.
-  suspend: true
   schedule: "7 * * * *"
   timeZone: "Australia/Sydney"
   concurrencyPolicy: Forbid
