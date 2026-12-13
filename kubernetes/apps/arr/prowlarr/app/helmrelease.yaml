@@ -23,10 +23,13 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/home-operations/prowlarr
-              tag: 3.1.0.5799
+              repository: ghcr.io/linuxserver/prowlarr
+              tag: version-3.1.0.5799
             env:
               TZ: "Australia/Melbourne"
+              # linuxserver images start as root and drop to this user
+              PUID: "568"
+              PGID: "568"
               PROWLARR__INSTANCE_NAME: Prowlarr
               PROWLARR__PORT: &port 9696
               PROWLARR__LOG_LEVEL: info
@@ -38,8 +41,6 @@ spec:
                 memory: 1Gi
         pod:
           securityContext:
-            runAsUser: 568
-            runAsGroup: 568
             fsGroup: 568
             fsGroupChangePolicy: "OnRootMismatch"
     

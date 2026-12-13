@@ -76,27 +76,21 @@
     },
     {
       description: [
-        'Servarr apps (sonarr/radarr/prowlarr) are tracked via github-releases',
-        '(see customManagers below) so that GitHub prereleases are ignored -',
-        'upstream publishes new majors as prereleases and the home-operations',
-        'image tags are indistinguishable from stable ones. Disable the',
-        'helm-values docker lookup for the same images to avoid duplicate PRs.',
-        '',
-        'The "flux" manager also extracts images from HelmRelease values',
-        '(the dependency dashboard lists them under "flux", not "helm-values"),',
-        'so it has to be disabled here too - otherwise it opens a docker-tag',
-        'PR per release, including sonarr v5 (a beta line, see below).',
+        'Radarr stays on ghcr.io/home-operations until a stable release newer',
+        'than the pre-release it runs exists, then moves to linuxserver like',
+        'Sonarr and Prowlarr. Until then it is tracked via GitHub releases (see',
+        'customManagers), so disable the docker updates the flux, helm-values',
+        'and kubernetes managers would also raise for the same image.',
       ],
       matchManagers: [
         'helm-values',
+        'kubernetes',
         'flux',
       ],
       matchDatasources: [
         'docker',
       ],
       matchPackageNames: [
-        'ghcr.io/home-operations/prowlarr',
-        'ghcr.io/home-operations/sonarr',
         'ghcr.io/home-operations/radarr',
       ],
       enabled: false,
@@ -107,11 +101,22 @@
         'upstream GitHub release appears',
       ],
       matchPackageNames: [
-        'prowlarr/prowlarr',
-        'sonarr/sonarr',
         'radarr/radarr',
       ],
       minimumReleaseAge: '3 days',
+    },
+    {
+      description: [
+        'linuxserver stable tags look like version-4.0.20.3014',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'ghcr.io/linuxserver/sonarr',
+        'ghcr.io/linuxserver/prowlarr',
+      ],
+      versioning: 'regex:^version-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$',
     },
     {
       description: [
@@ -120,9 +125,9 @@
         'when moving to v5.',
       ],
       matchPackageNames: [
-        'sonarr/sonarr',
+        'ghcr.io/linuxserver/sonarr',
       ],
-      allowedVersions: '/^4\\./',
+      allowedVersions: '/^version-4\\./',
     },
     {
       description: [
@@ -144,9 +149,8 @@
         'Auto merge selected packages',
       ],
       matchPackageNames: [
-        'prowlarr/prowlarr',
-        'sonarr/sonarr',
-        'radarr/radarr',
+        'ghcr.io/linuxserver/prowlarr',
+        'ghcr.io/linuxserver/sonarr',
         'ghcr.io/flaresolverr/flaresolverr',
         'windmill',
         'docker.io/cloudflare/cloudflared',
@@ -659,7 +663,7 @@
     {
       customType: 'regex',
       description: [
-        'Servarr apps: track the upstream GitHub release (which carries the',
+        'Radarr: track the upstream GitHub release (which carries the',
         'prerelease flag, so ignoreUnstable skips prereleases) instead of the',
         'ghcr.io/home-operations docker tag. Tags are plain 4-part versions',
         'without a digest (a github-releases lookup cannot supply an image',
@@ -667,10 +671,10 @@
         'GitHub tags have a "v" prefix, stripped via extractVersion.',
       ],
       managerFilePatterns: [
-        '/(^|/)kubernetes/apps/arr/(sonarr|radarr|prowlarr)/app/helmrelease\\.ya?ml$/',
+        '/(^|/)kubernetes/apps/arr/radarr/app/helmrelease\\.ya?ml$/',
       ],
       matchStrings: [
-        'repository:\\s*ghcr\\.io/home-operations/(?<app>sonarr|radarr|prowlarr)\\s*\\n\\s*tag:\\s*(?<currentValue>\\d+(\\.\\d+)+)',
+        'repository:\\s*ghcr\\.io/home-operations/(?<app>radarr)\\s*\\n\\s*tag:\\s*(?<currentValue>\\d+(\\.\\d+)+)',
       ],
       datasourceTemplate: 'github-releases',
       depNameTemplate: '{{{app}}}/{{{app}}}',

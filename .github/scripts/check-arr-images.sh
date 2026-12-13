@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fail if a Servarr HelmRelease pins an image tag that isn't on ghcr.io.
+# Fail if the Radarr HelmRelease pins an image tag that isn't on ghcr.io.
 # Renovate tracks these apps through GitHub releases, which can run ahead of
 # (or never reach) the home-operations images.
 set -euo pipefail
@@ -7,7 +7,7 @@ set -euo pipefail
 accept='application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
 failed=0
 
-for app in sonarr radarr prowlarr; do
+for app in radarr; do
   file="kubernetes/apps/arr/${app}/app/helmrelease.yaml"
   repo="home-operations/${app}"
   tag=$(awk -v repo="ghcr.io/${repo}" '
