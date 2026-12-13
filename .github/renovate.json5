@@ -65,14 +65,27 @@
   packageRules: [
     {
       description: [
-        'Renovate releases several times a day - only update itself weekly',
+        'Renovate releases several times a day - only update itself weekly,',
+        'as a single PR, and automerge anything short of a major',
       ],
       matchPackageNames: [
         'ghcr.io/renovatebot/renovate',
       ],
+      separateMinorPatch: false,
       schedule: [
         'every weekend',
       ],
+    },
+    {
+      matchPackageNames: [
+        'ghcr.io/renovatebot/renovate',
+      ],
+      matchUpdateTypes: [
+        'minor',
+        'patch',
+        'digest',
+      ],
+      automerge: true,
     },
     {
       description: [
