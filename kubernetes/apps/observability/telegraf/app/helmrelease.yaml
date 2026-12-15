@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: docker.io/library/telegraf
-              tag: "1.40"
+              tag: "1.41"
             env:
               TELEGRAF_DB_PASSWORD:
                 valueFrom:
