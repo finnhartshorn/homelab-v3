@@ -200,6 +200,12 @@
         'rhasspy/wyoming-piper',
         'ghcr.io/music-assistant/server',
         'ghcr.io/coder/code-server',
+        'radarr/radarr',
+        'jqlang/jq',
+        'kubernetes-sigs/kustomize',
+        'docker.io/library/python',
+        'ghcr.io/m3sserstudi0s/swiparr',
+        'finnhartshorn/ghidra-server',
       ],
       matchUpdateTypes: [
         'minor',
@@ -223,11 +229,12 @@
     },
     {
       description: [
-        'Auto merge helm/helmfile CLI tooling, including majors',
+        'Auto merge helm/helmfile CLI tooling and the echo test server, including majors',
       ],
       matchPackageNames: [
         'helm/helm',
         'helmfile/helmfile',
+        'ghcr.io/mendhak/http-https-echo',
       ],
       matchUpdateTypes: [
         'major',
@@ -266,6 +273,9 @@
         'ghcr.io/home-operations/charts/tuppr',
         'cloudnative-pg',
         'ghcr.io/home-assistant/home-assistant',
+        'longhorn',
+        'openebs',
+        'k8s-gateway',
       ],
       matchUpdateTypes: [
         'patch',
