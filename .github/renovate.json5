@@ -439,6 +439,28 @@
     },
     {
       description: [
+        'kubectl CLI in .mise.toml moves with the Kubernetes group. The mise',
+        'manager looks it up in the tags of kubernetes/kubectl, which has no',
+        'v1.x tags (only kubernetes-1.x.y), so it silently never updates -',
+        'point it at the kubernetes/kubernetes releases instead',
+      ],
+      matchManagers: [
+        'mise',
+      ],
+      matchDepNames: [
+        'aqua:kubernetes/kubectl',
+      ],
+      overrideDatasource: 'github-releases',
+      overridePackageName: 'kubernetes/kubernetes',
+      groupName: 'Kubernetes',
+      // The upgrade gate merges these, so only open them at weekends.
+      schedule: [
+        'every weekend',
+      ],
+      separateMultipleMinor: true,
+    },
+    {
+      description: [
         'kubelet tags carry a "v" prefix that alpine/k8s tags do not, so their',
         'version strings never match even at the same release - strip it so',
         'the grouped Kubernetes PR title can render currentVersion -> newVersion',
