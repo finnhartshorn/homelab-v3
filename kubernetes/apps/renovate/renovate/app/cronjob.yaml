@@ -30,7 +30,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: renovate
-              image: ghcr.io/renovatebot/renovate:45.43.2
+              image: ghcr.io/renovatebot/renovate:45.43.3
               args: ["node", "/scripts/run.mjs"]
               env:
                 - name: RENOVATE_PLATFORM
