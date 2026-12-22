@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/linuxserver/prowlarr
-              tag: version-3.1.0.5799
+              tag: version-3.2.1.5871
             env:
               TZ: "Australia/Melbourne"
               # linuxserver images start as root and drop to this user
