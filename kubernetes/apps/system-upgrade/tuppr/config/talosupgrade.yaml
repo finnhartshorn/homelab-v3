@@ -32,6 +32,18 @@ spec:
       expr: object.data.healthy == "true"
       timeout: 10m
 
+    # A rebooted node's Longhorn replicas rebuild one at a time, long after
+    # the node is Ready. Draining the next node before they finish can leave
+    # a volume's only good replica on it, which blocks the drain (Longhorn's
+    # node-drain-policy) and strands the volume detached. No name, so this
+    # must hold for every volume; detached volumes don't rebuild and always
+    # report "unknown", so they're allowed through.
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+      namespace: longhorn-system
+      description: All attached Longhorn volumes are healthy
+      expr: status.state == "detached" || (status.state == "attached" && status.robustness == "healthy")
+
   maintenance:
     windows:
       - start: "0 1 * * *"
