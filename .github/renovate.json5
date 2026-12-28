@@ -405,10 +405,15 @@
       description: [
         'Propose one PR per minor release stream for Talos, instead of',
         'jumping straight to latest - this must be upgraded one minor',
-        'version at a time',
+        'version at a time.',
+        'Must cover the same datasources as the Talos group above: the mise',
+        'manager looks up aqua:siderolabs/talos via github-tags, and if that',
+        'is missing here the CLI gets its own branch (renovate/talos) for',
+        'minors instead of joining renovate/minor-X.Y-talos',
       ],
       matchDatasources: [
         'github-releases',
+        'github-tags',
       ],
       matchPackageNames: [
         'siderolabs/talos',
