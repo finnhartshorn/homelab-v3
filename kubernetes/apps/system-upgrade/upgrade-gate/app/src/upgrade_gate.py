@@ -18,6 +18,7 @@ Runs as an hourly CronJob (see ../cronjob.yaml). Each run:
      - moves that version forward by at most one minor (patches are fine),
      - keeps talconfig.yaml in lockstep with the CR,
      - for Kubernetes, also moves docker.io/alpine/k8s to the same version,
+     - for Kubernetes, targets a minor the current Talos version supports,
      - is mergeable with green checks,
    and merges it (unless DRY_RUN). Talos PRs go before Kubernetes PRs.
 4. Publishes the decision and its reasons to the upgrade-gate-status
@@ -531,6 +532,27 @@ def kubectl_head_problem(texts: dict[str, Optional[str]], target: Version) -> Op
     return None
 
 
+_TALOS_DEFAULT_K8S_RE = re.compile(r'^\s*DefaultKubernetesVersion\s*=\s*"(\d+\.\d+\.\d+)"', re.M)
+
+
+def talos_support_problem(constants: str, talos: Version, target: Version) -> Optional[str]:
+    """A Talos release supports Kubernetes minors up to the one it ships as
+    DefaultKubernetesVersion. Its talosctl refuses to go past that
+    ("unsupported upgrade path 1.37->1.38"), so merging early leaves tuppr
+    failing every night and this gate blocked on the version it never
+    reaches - including blocked from merging the Talos PR that would fix it."""
+    m = _TALOS_DEFAULT_K8S_RE.search(constants)
+    if not m:
+        return f"can't find DefaultKubernetesVersion in the Talos {talos} source"
+    newest = Version.parse(m.group(1))
+    if (target.major, target.minor) > (newest.major, newest.minor):
+        return (
+            f"Talos {talos} only supports Kubernetes up to v{newest.major}.{newest.minor}, "
+            f"not {target}; upgrade Talos first"
+        )
+    return None
+
+
 def evaluate_candidate(
     cand: Candidate,
     desired: Desired,
@@ -693,6 +715,11 @@ class GitHub:
 
     def file(self, path: str, ref: str) -> str:
         url = f"{self.base}/contents/{urllib.parse.quote(path)}?ref={urllib.parse.quote(ref, safe='')}"
+        return _request("GET", url, self._headers("application/vnd.github.raw+json"), raw=True)
+
+    def talos_constants(self, talos: Version) -> str:
+        """Talos's constants.go at the given release, from the public repo."""
+        url = f"{self.cfg.github_api}/repos/siderolabs/talos/contents/pkg/machinery/constants/constants.go?ref={talos}"
         return _request("GET", url, self._headers("application/vnd.github.raw+json"), raw=True)
 
     def open_prs(self) -> list[dict]:
@@ -886,6 +913,15 @@ def run(cfg: Config, gh: GitHub, kube: Kube, now: dt.datetime) -> Result:
             files,
             head_texts,
         )
+        if kind == KUBERNETES and cand.target is not None:
+            # desired.talos is also the running version whenever a merge is
+            # possible: check_nodes blocks otherwise.
+            try:
+                p = talos_support_problem(gh.talos_constants(desired.talos), desired.talos, cand.target)
+            except (HTTPError, OSError) as e:
+                p = f"can't check which Kubernetes versions Talos {desired.talos} supports: {e}"
+            if p:
+                cand.problems.append(p)
         cands.append(cand)
 
     apply_kind_order(cands, cfg)

@@ -135,6 +135,13 @@ def kubectl_diff(old="1.37.3", new="1.37.4", paths=KUBECTL_FILES):
     ]
 
 
+def talos_constants(k8s):
+    return (
+        "const (\n\t// DefaultKubernetesVersion is the default target version of the control plane.\n"
+        f'\tDefaultKubernetesVersion = "{k8s}"\n)\n'
+    )
+
+
 def cr_diff(path, old, new):
     return {"filename": path, "patch": f"@@ -8 +8 @@\n-    version: {old}\n+    version: {new}"}
 
@@ -482,6 +489,16 @@ class CandidateTests(unittest.TestCase):
         ug.evaluate_candidate(c, desired(), cr, tc, talconfig(), pr(), None, kubectl_diff(), stale)
         self.assertTrue(any("still has docker.io/alpine/k8s 1.37.3" in p for p in c.problems), c.problems)
 
+    def test_talos_support_problem(self):
+        talos = Version(1, 14, 8)
+        src = talos_constants("1.37.1")
+        # A newer patch of the supported minor is fine, the next minor isn't.
+        self.assertIsNone(ug.talos_support_problem(src, talos, Version(1, 37, 4)))
+        self.assertIsNone(ug.talos_support_problem(src, talos, Version(1, 36, 9)))
+        self.assertIn("only supports Kubernetes up to v1.37", ug.talos_support_problem(src, talos, Version(1, 38, 0)))
+        self.assertIsNone(ug.talos_support_problem(talos_constants("1.38.0"), Version(1, 15, 0), Version(1, 38, 0)))
+        self.assertIn("can't find", ug.talos_support_problem("package constants", talos, Version(1, 37, 4)))
+
     def test_choose_fixed_order(self):
         t = Candidate(1, "t", "s", kind=TALOS, target=Version(1, 14, 8))
         k = Candidate(2, "k", "s", kind=KUBERNETES, target=Version(1, 37, 4))
@@ -503,9 +520,15 @@ class FakeGitHub:
         self.checks = {}
         self.last_commits = {}
         self.merged = []
+        self.constants = talos_constants("1.37.1")
 
     def file(self, path, ref):
         return self.files[(path, ref)]
+
+    def talos_constants(self, talos):
+        if isinstance(self.constants, Exception):
+            raise self.constants
+        return self.constants
 
     def open_prs(self):
         return [{"number": p["number"], "title": p["title"], "head": p["head"]} for p in self.prs]
@@ -670,6 +693,33 @@ class RunTests(unittest.TestCase):
         self.assertEqual(r.decision, "nothing-to-do")
         self.assertEqual(gh.merged, [])
         self.assertIn("tuppr-watchdog/app/cronjob.yaml still has docker.io/alpine/k8s 1.37.3", r.to_configmap(NOON_SYD, cfg)["candidates"])
+
+    def test_k8s_minor_held_until_talos_supports_it(self):
+        # Like PR 382: 1.38.0 merged while Talos 1.14 only supported 1.37.
+        cfg = Config(dry_run=False, github_token="x")
+        gh, kube = healthy_world(cfg)
+        gh.prs = [p for p in gh.prs if p["number"] != 369]
+        gh.files[(cfg.kubernetes_cr_path, "k368")] = k8s_cr("v1.38.0")
+        gh.files[(cfg.talconfig_path, "k368")] = talconfig(k="1.38.0")
+        gh.pr_file_lists[368] = [{"filename": cfg.kubernetes_cr_path, "patch": ""}] + kubectl_diff(new="1.38.0")
+        for path in cfg.kubectl_image_paths:
+            gh.files[(path, "k368")] = "image: docker.io/alpine/k8s:1.38.0\n"
+        r = ug.run(cfg, gh, kube, NOON_SYD)
+        self.assertEqual(r.decision, "nothing-to-do")
+        self.assertEqual(gh.merged, [])
+        self.assertIn("upgrade Talos first", r.to_configmap(NOON_SYD, cfg)["candidates"])
+        gh.constants = talos_constants("1.38.0")
+        self.assertEqual(ug.run(cfg, gh, kube, NOON_SYD).decision, "merged")
+
+    def test_k8s_pr_held_when_talos_support_unknown(self):
+        cfg = Config(dry_run=False, github_token="x")
+        gh, kube = healthy_world(cfg)
+        gh.prs = [p for p in gh.prs if p["number"] != 369]
+        gh.constants = ug.HTTPError(404, "url", "not found")
+        r = ug.run(cfg, gh, kube, NOON_SYD)
+        self.assertEqual(r.decision, "nothing-to-do")
+        self.assertEqual(gh.merged, [])
+        self.assertIn("can't check which Kubernetes versions", r.to_configmap(NOON_SYD, cfg)["candidates"])
 
     def test_nothing_to_do(self):
         cfg = Config(dry_run=False, github_token="x")
